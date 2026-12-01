@@ -1,2 +1,12 @@
-# aether-frame
-AETHER FRAME - Bio-inspired Action Game
+# PULSEWEFT
+
+세포 운동과 에너지 사용에서 영감을 받은 생명과학 기반 탐색 액션 게임.
+
+[공식 게임 실행](https://jow646417-eng.github.io/aether-frame/)
+
+## MISSION 016 · v0.1.7
+
+- 발아 격자, 혈관 통로, 핵 저장고를 12개 전투 구획으로 확장했습니다.
+- 막 수호체를 포함한 9종의 적과 구역별 이중 연결핵 관문을 배치했습니다.
+- 다음 구획에 처음 진입할 때 체력을 1 회복합니다. ATP, SPLIT, SNAP, 형질 선택과 BIO 노트를 유지했습니다.
+- 게임 파일은 `index.html` 하나입니다. PC에서는 WASD 또는 방향키, 클릭 또는 Q, Space로 조작하고, 모바일에서는 가로 화면에서 스틱과 터치, SNAP 버튼을 사용합니다.
