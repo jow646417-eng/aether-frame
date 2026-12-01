@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>PULSEWEFT — MISSION 017 · v0.1.8</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>PULSEWEFT — MISSION 018 · v0.1.9</title><style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050d19;color:#d9fff7;touch-action:none;user-select:none;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif} canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none} #rotate{display:none;position:absolute;inset:0;background:#061526eF;place-items:center;text-align:center;z-index:2;padding:24px;box-sizing:border;line-height:1.8;}@media (orientation:portrait) and (max-width:850px){#rotate{display:grid}}
 </style></head><body><canvas id="g" aria-label="PULSEWEFT playable action game"></canvas><div id="rotate">화면을 가로로 돌려 주세요.<br>생체 탄성 액션 게임 PULSEWEFT</div><script>
 'use strict';
@@ -32,6 +32,7 @@ const W=1280,H=720;let layout={scale:1,x:0,y:0};
 function resize(){let dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);let scale=Math.min(canvas.width/W,canvas.height/H);layout={scale,x:(canvas.width-W*scale)/2,y:(canvas.height-H*scale)/2};}addEventListener('resize',resize);resize();
 const C={mint:'#7dfde4',gold:'#ffd77a',red:'#ff788e',pale:'#c8d9e9',link:'#a5bbff'};
 const SPLIT_COST=9, RETHREAD_COST=16, MIN_ANCHOR_DISTANCE=85;
+const CROSS_WINDOW=2.6, CROSS_ANGLE=Math.cos(70*Math.PI/180), CROSS_REFUND=10;
 const r=Math.random,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));function v(x=0,y=0){return{x,y}}const len=a=>Math.hypot(a.x,a.y);const sub=(a,b)=>v(a.x-b.x,a.y-b.y),add=(a,b)=>v(a.x+b.x,a.y+b.y),mul=(a,n)=>v(a.x*n,a.y*n),unit=a=>mul(a,1/Math.max(.001,len(a)));function dist(a,b){return len(sub(a,b))}function segDist(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-a.x-dx*t,p.y-a.y-dy*t)}
 const zones = [
   { name: '발아 격자', caption: '살아있는 생체 통로', enemies: [0, 3, 1, 4], tint: 'rgba(13,85,92,.22)' },
@@ -96,7 +97,7 @@ const ENERGY_ZONES = [
 const gateXs=()=>GATE_ZONES[S.zone], switches=()=>SWITCH_ZONES[S.zone],rocks=()=>ROCK_ZONES[S.zone];
 let S;let pointerAim=null;
 function savedBest(){try{return +(localStorage.getItem('aether009_best')||0)}catch(e){return 0}}
-function makeState(){return{mode:'title',zone:0,idx:0,enemy:null,player:v(396,374),vel:v(),face:0,stick:v(),stickID:null,bud:null,aim:null,budState:'none',rest:150,splitTimer:0,pullTimer:0,rethreadUsed:false,rethreads:0,releaseRes:false,hitOnce:false,path:[],pathFade:0,particles:[],clock:0,time:170,totalTime:0,score:0,best:savedBest(),hp:7,maxHp:7,atp:100,atpRegen:17,energyCd:[0,0],energyCount:0,spent:0,guideStage:0,guideDist:0,simpleFx:false,rigOpen:0,cameraX:0,gateCharge:SWITCH_ZONES[0].map(cores=>cores.map(()=>false)),waitingGate:false,awaitExit:false,levelDiscoveries:0,roomClears:0,habitatClock:0,habitatDisabled:0,habitatEpoch:-1,habitatHit:false,habitatSeals:0,bossPhaseTwo:false,bioFrom:'title',bioPage:0,traits:{actin:false,regen:false,myosin:false,membrane:false},message:'',messageTimer:0,attacksDodged:0,resonances:0,hits:0,zoneClears:0,invuln:0,hitStop:0,flash:0,peaks:0,startedAt:0,shakes:0,buttons:{}}}S=makeState();
+function makeState(){return{mode:'title',zone:0,idx:0,enemy:null,player:v(396,374),vel:v(),face:0,stick:v(),stickID:null,bud:null,aim:null,budState:'none',rest:150,splitTimer:0,pullTimer:0,rethreadUsed:false,rethreads:0,crossMark:null,crossHits:0,releaseRes:false,hitOnce:false,path:[],pathFade:0,particles:[],clock:0,time:170,totalTime:0,score:0,best:savedBest(),hp:7,maxHp:7,atp:100,atpRegen:17,energyCd:[0,0],energyCount:0,spent:0,guideStage:0,guideDist:0,simpleFx:false,rigOpen:0,cameraX:0,gateCharge:SWITCH_ZONES[0].map(cores=>cores.map(()=>false)),waitingGate:false,awaitExit:false,levelDiscoveries:0,roomClears:0,habitatClock:0,habitatDisabled:0,habitatEpoch:-1,habitatHit:false,habitatSeals:0,bossPhaseTwo:false,bioFrom:'title',bioPage:0,traits:{actin:false,regen:false,myosin:false,membrane:false},message:'',messageTimer:0,attacksDodged:0,resonances:0,hits:0,zoneClears:0,invuln:0,hitStop:0,flash:0,peaks:0,startedAt:0,shakes:0,buttons:{}}}S=makeState();
 function koNotice(s){
  const t=String(s);
  const m={
@@ -146,11 +147,11 @@ function spawn(){
   dx:-1,dy:0,hit:false,attackCount:0,pulse:profile.attack==='pulse',attack:profile.attack,flash:0};
  if(type===8)notice('막 수호체 · 공격을 피한 뒤 열린 핵을 노리세요',2.8);
 }
-function startZone(){S.mode='play';S.habitatClock=0;S.habitatDisabled=0;S.habitatEpoch=-1;S.habitatHit=false;S.time=ZONE_TIMES[S.zone];S.player=v(285,372);S.cameraX=0;S.gateCharge=switches().map(cores=>cores.map(()=>false));S.waitingGate=false;S.awaitExit=false;S.vel=v();S.budState='none';S.bud=null;S.rethreadUsed=false;S.stick=v();S.stickID=null;S.atp=100;S.energyCd=energyPositions().map(()=>0);S.path=[];S.pathFade=0;S.rigOpen=0;S.invuln=1.2;S.idx=0;if(S.zone>0)S.guideStage=5;spawn();notice(`${S.zone+1}구역 / ${zones[S.zone].name}`,2.5);}
+function startZone(){S.mode='play';S.habitatClock=0;S.habitatDisabled=0;S.habitatEpoch=-1;S.habitatHit=false;S.time=ZONE_TIMES[S.zone];S.player=v(285,372);S.cameraX=0;S.gateCharge=switches().map(cores=>cores.map(()=>false));S.waitingGate=false;S.awaitExit=false;S.vel=v();S.budState='none';S.bud=null;S.rethreadUsed=false;S.crossMark=null;S.stick=v();S.stickID=null;S.atp=100;S.energyCd=energyPositions().map(()=>0);S.path=[];S.pathFade=0;S.rigOpen=0;S.invuln=1.2;S.idx=0;if(S.zone>0)S.guideStage=5;spawn();notice(`${S.zone+1}구역 / ${zones[S.zone].name}`,2.5);}
 function choose(option){if(S.mode!=='choose')return;if(S.zone===0){if(option===0){S.traits.actin=true;notice('액틴 연결망');}else {S.traits.regen=true;S.atpRegen=29;}}else{if(option===0)S.traits.myosin=true;else{S.traits.membrane=true;S.maxHp+=3;}}S.hp=Math.min(S.maxHp,S.hp+2);S.zone++;startZone();}
 function finish(win){S.mode=win?'win':'lose';S.budState='none';S.zoneClears=win?zones.length:S.zone;S.stick=v();if(S.score>S.best){S.best=S.score;try{localStorage.setItem('aether009_best',String(S.best))}catch(e){}}sound(win?620:125,.36,'triangle')}
 function clearEnemy(){
- S.score+=S.enemy.type===2?1300:500;S.roomClears++;S.idx++;S.budState='none';S.vel=mul(S.vel,.2);
+ S.score+=S.enemy.type===2?1300:500;S.roomClears++;S.idx++;S.crossMark=null;S.budState='none';S.vel=mul(S.vel,.2);
  S.enemy.hp=0;S.enemy.phase='dead';S.guideStage=5;
  if(S.idx<zones[S.zone].enemies.length){S.waitingGate=true;notice(gateInstruction(),3)}
  else {S.awaitExit=true;notice('구역 정리 완료! 오른쪽 출구로 이동하세요',3)}
@@ -187,6 +188,7 @@ function split(p){
   burst(S.player.x,S.player.y,C.link,15);
   sound(650,.14,'triangle');
  }else{
+  S.crossMark=null;
   S.path=[];
   burst(S.player.x,S.player.y,C.mint,15);
   sound(460,.10);
@@ -225,8 +227,15 @@ function snap(){
  burst(S.player.x,S.player.y,S.rethreadUsed?C.link:C.gold,14);
 }
 function damagePlayer(){if(S.mode!=='play'||S.invuln>0)return;if(S.budState==='pull'&&len(S.vel)>550){S.attacksDodged++;notice('위상 회피 성공!');return}S.hp--;S.atp=Math.max(0,S.atp-9);S.invuln=.95;S.shakes=.25;S.flash=.2;burst(S.player.x,S.player.y,C.red,18);sound(170,.18,'sawtooth');notice(`피격! 남은 체력 ${S.hp}`);if(S.hp<=0)finish(false)}
-function hitEnemy(){
+function activeCrossMark(enemy){
+ const mark=S.crossMark;
+ return mark&&mark.enemy===enemy&&mark.until>S.clock?mark:null;
+}
+function hitEnemy(travel=S.vel){
  const e=S.enemy;
+ const mark=activeCrossMark(e);
+ const linked=S.rethreadUsed;
+ if(linked)S.crossMark=null;
  if(e.type===8&&e.phase!=='recover'&&!S.releaseRes){
   notice('막이 닫혀 있어요 · 회피 후 노출된 핵을 노리세요',1.2);
   burst(e.x,e.y,'#8eeaff',9);
@@ -234,8 +243,14 @@ function hitEnemy(){
   return;
  }
  const exposed=e.phase==='recover';
- const damage=(S.releaseRes?2:1)+(exposed?1:0);
+ const direction=len(travel)>.01?unit(travel):null;
+ const crossHit=linked&&mark&&direction&&
+  mark.direction.x*direction.x+mark.direction.y*direction.y<=CROSS_ANGLE+1e-9;
+ const damage=(S.releaseRes?2:1)+(exposed?1:0)+(crossHit?1:0);
  e.hp=Math.max(0,e.hp-damage);
+ if(!linked&&S.budState==='pull'&&direction&&e.hp>0){
+  S.crossMark={enemy:e,direction,until:S.clock+CROSS_WINDOW};
+ }
  e.flash=.2;
  S.hits++;
  if(S.zone===0&&S.guideStage<5)S.guideStage=4;
@@ -243,9 +258,17 @@ function hitEnemy(){
  S.hitStop=.045;
  S.flash=.16;
  S.shakes=.18;
- burst(e.x,e.y,C.gold,20);
- sound(320,.1,'triangle');
- notice(exposed?`EXPOSED CORE / ${damage} DAMAGE`:`SNAP HIT / ${damage} DAMAGE`);
+ if(crossHit){
+  S.crossHits++;
+  S.atp=Math.min(100,S.atp+CROSS_REFUND);
+  burst(e.x,e.y,C.link,24);
+  sound(880,.16,'triangle');
+  notice(`교차 타격! 피해 ${damage} · ATP +${CROSS_REFUND}`,1.6);
+ }else{
+  burst(e.x,e.y,C.gold,20);
+  sound(320,.1,'triangle');
+  notice(exposed?`EXPOSED CORE / ${damage} DAMAGE`:`SNAP HIT / ${damage} DAMAGE`);
+ }
  if(e.hp<=0)clearEnemy();
  else if(e.type===2&&!S.bossPhaseTwo&&e.hp<=e.maxHp*.5){
   S.bossPhaseTwo=true;
@@ -422,7 +445,17 @@ let prev=v(S.player.x,S.player.y),wasPull=S.budState==='pull';if(S.budState==='p
  confinePlayer();
  for(let rock of rocks()){let dx=S.player.x-rock.x,dy=S.player.y-rock.y,d=Math.hypot(dx,dy),rr=rock.r+32;if(d<rr){S.player.x=rock.x+(d?dx/d:0)*rr;S.player.y=rock.y+(d?dy/d:-1)*rr}}
  confinePlayer();
- if(wasPull){if(S.path.length>160)S.path.shift();S.path.push({...S.player});habitatSweep(prev,S.player);gateSweep(prev,S.player);if(S.enemy&&S.enemy.hp>0&&!S.hitOnce&&segDist(v(S.enemy.x,S.enemy.y),prev,S.player)<(S.enemy.type===2?69:57)){S.hitOnce=true;hitEnemy()}}
+ if(wasPull){
+  if(S.path.length>160)S.path.shift();
+  S.path.push({...S.player});
+  habitatSweep(prev,S.player);
+  gateSweep(prev,S.player);
+  if(S.enemy&&S.enemy.hp>0&&!S.hitOnce&&segDist(v(S.enemy.x,S.enemy.y),prev,S.player)<(S.enemy.type===2?69:57)){
+   S.hitOnce=true;
+   hitEnemy(sub(S.player,prev));
+  }
+  if(S.budState==='none')S.crossMark=null;
+ }
  S.rigOpen+=( (S.budState==='pull'?-.95:S.budState==='anchor'?.35+tension()*.85:S.budState==='flying'?.8:0)-S.rigOpen)*(1-Math.exp(-dt*14));
 if(S.zone===0&&S.guideStage===0){S.guideDist+=dist(prev,S.player);if(S.guideDist>=48)S.guideStage=1}if(len(S.vel)>12)S.face=Math.atan2(S.vel.y,S.vel.x);
 if(S.budState==='flying'){let diff=sub(S.aim,S.bud),d=len(diff),step=Math.min(d,1100*dt);S.bud=add(S.bud,mul(unit(diff),step));if(d<=7){S.bud={...S.aim};S.budState='anchor';S.rest=Math.max(80,dist(S.player,S.bud)*(.76-(S.traits.actin?.11:0)));S.splitTimer=5;notice(S.rethreadUsed?'재연결 완료 · 한 번 더 SNAP':'연결 완료! 장력이나 곡선 이동을 활용하세요')}}else if(S.budState==='anchor'){S.splitTimer-=dt;if(dist(S.bud,S.player)>485){let axis=unit(sub(S.player,S.bud));S.player=add(S.bud,mul(axis,485));confinePlayer()}if(S.splitTimer<=0){S.budState='none';notice('연결이 풀렸어요')}}
@@ -576,6 +609,22 @@ function drawEnemyFacets(e,profile){
  cx.restore();
 }
 
+function drawCrossMark(enemy){
+ const mark=activeCrossMark(enemy);
+ if(!mark)return;
+ const fraction=(mark.until-S.clock)/CROSS_WINDOW;
+ const offset=mul(mark.direction,-58);
+ cx.save();
+ cx.strokeStyle=C.link;
+ cx.lineWidth=3;
+ cx.beginPath();
+ cx.arc(enemy.x,enemy.y,58,-Math.PI/2,-Math.PI/2+2*Math.PI*fraction);
+ cx.stroke();
+ cx.restore();
+ circ(enemy.x+offset.x,enemy.y+offset.y,7,C.link);
+ text('다른 방향에서 연쇄 SNAP',enemy.x,enemy.y+76,14,C.link,'center');
+}
+
 function drawEnemy(){
  const e=S.enemy;
  if(!e||e.hp<=0)return;
@@ -588,6 +637,7 @@ function drawEnemy(){
  const angle=profile.sprite==='spore'?Math.atan2(e.dy,e.dx):Math.atan2(e.dy,e.dx)+Math.PI;
  drawSprite(images[profile.sprite],e.x,e.y,...profile.size,angle,1);
  drawEnemyFacets(e,profile);
+ drawCrossMark(e);
  if(e.type===2&&S.bossPhaseTwo)circ(e.x,e.y,93+Math.sin(S.clock*8)*5,C.gold,true,3);
  if(e.flash>0)circ(e.x,e.y,35,`rgba(255,241,209,${e.flash*2})`);
  const top=e.y-(e.type===2?112:88);
@@ -659,10 +709,10 @@ function overlay(){
  }
  if(S.mode==='title'){
   text('PULSEWEFT',640,180,54,C.mint,'center',800);
-  text('MISSION 017 · v0.1.8',640,237,27,C.gold,'center');
+  text('MISSION 018 · v0.1.9',640,237,27,C.gold,'center');
   text(`생명과학 기반 탐색 액션 · ${zones.length}개 구역 · ${ROOM_COUNT}개 전투 구획`,640,329,20,C.pale,'center');
   text('격벽을 열고 핵 저장고에 도달해 생체 회로를 안정화하세요',640,377,20,'#fff','center');
-  text('SNAP 도중 한 번 더 SPLIT하면 다음 돌진의 방향을 바꿀 수 있어요',640,419,16,C.link,'center');
+  text('SNAP 도중 재연결 · 같은 적을 다른 방향에서 맞히면 교차 타격',640,419,16,C.link,'center');
   button(447,469,386,75,'게임 시작 · Enter');text('생명과학 노트 보기 · B',640,592,20,C.gold,'center');text('PC: WASD / 클릭 또는 Q / Space   ·   모바일: 스틱 / 터치 / SNAP',640,663,16,C.pale,'center');return
  }
  if(S.mode==='choose'){
@@ -674,10 +724,10 @@ function overlay(){
  const won=S.mode==='win';text(won?'핵 봉인 성공! · 전체 구역 완료':'작전 실패 · 다시 도전',640,215,36,won?C.mint:C.red,'center');if(won)text('연결 회로 복구 완료 — 생체 세계가 다시 안정되었습니다.',640,263,19,C.pale,'center');
  text(`구역 ${S.zoneClears}/${zones.length}   전투 ${S.roomClears}/${ROOM_COUNT}   점수 ${S.score}   최고 ${S.best}`,640,311,23,C.gold,'center');
  text(`명중 ${S.hits}   회피 ${S.attacksDodged}   RESONANCE ${S.resonances}   장치 제압 ${S.habitatSeals}`,640,360,19,C.pale,'center');
- text(`연쇄 SNAP ${S.rethreads}회   ·   플레이 시간 ${Math.floor(S.totalTime)}초`,640,404,18,C.pale,'center');
+ text(`연쇄 SNAP ${S.rethreads}회   ·   교차 타격 ${S.crossHits}회   ·   플레이 시간 ${Math.floor(S.totalTime)}초`,640,404,18,C.pale,'center');
  button(448,475,384,72,'터치하여 타이틀로');text('생명과학 노트 보기',640,592,19,C.gold,'center')
 }
 let last=performance.now();function frame(t){let dt=Math.min(.05,(t-last)/1000);last=t;simulate(dt);cx.resetTransform();cx.fillStyle='#030a15';cx.fillRect(0,0,canvas.width,canvas.height);cx.setTransform(layout.scale,0,0,layout.scale,layout.x,layout.y);cx.save();world();if(S.mode!=='title'){cx.translate(-S.cameraX,0);levelGeometry()}drawHabitat();drawEnergySites();drawEnemy();drawTether();drawPlayer();S.particles.forEach(p=>circ(p.x,p.y,Math.max(1,p.t*10),p.c));cx.restore();if(S.flash>0){cx.fillStyle=`rgba(207,255,251,${S.flash*.19})`;cx.fillRect(0,0,W,H)}hud();overlay();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script>
-<!-- PULSEWEFT MISSION 017 v0.1.8 -->
+<!-- PULSEWEFT MISSION 018 v0.1.9 -->
 </body></html>
